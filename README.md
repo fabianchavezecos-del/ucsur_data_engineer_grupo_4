@@ -41,10 +41,3 @@ Al final: `cloudshell download evidencias.zip`. Para borrar todo: `bash 99_limpi
 | `api/` | API FastAPI para Cloud Run |
 | `orquestacion/` | Consulta programada diaria, DAG de Airflow y snapshots |
 | `entregables/` | Informe (Word), presentación (PowerPoint) y Excel del taller |
-| `web/` | Página web del proyecto con evidencias |
-| `correr_todo.sh`, `completar_pendientes.sh` | Ejecución completa o de pasos pendientes |
-
-## Pendiente
-
-- Paso 9: tablero en Looker Studio (manual).
-- Paso 10: la consulta programada requiere autorizar BigQuery Data Transfer con la cuenta del proyecto.
