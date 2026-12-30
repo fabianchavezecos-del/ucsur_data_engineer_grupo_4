@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lumina Retail en Google Cloud</title>
+<meta name="claude:search" content="Página del proyecto académico de arquitectura Big Data para una cadena retail ficticia, implementada en Google Cloud con BigQuery, Pub/Sub, Dataflow y BigQuery ML. Muestra el diagrama de arquitectura, las fuentes unificadas, los resultados de las consultas, el plan de recuperación, la justificación de costos y el paso a paso. Diseño tipo horario suizo en blanco, negro y rojo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--mut:light-dark(#5c5c5c,#a8a8a8);--line:light-dark(#d9d9d9,#2e2e2e);--pan:light-dark(#f3f3f3,#191919);--red:#e4002b;--redt:light-dark(#c40025,#ff4d6a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-stretch:112%;font-weight:800;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,5vw,52px);max-width:22ch}
+h2{font-size:clamp(28px,3.6vw,40px);margin-bottom:18px;max-width:28ch}
+h3{font-size:19px;margin-bottom:6px}
+p{margin:0 0 12px;max-width:70ch}
+a{color:var(--redt)}
+.top{border-top:8px solid var(--ink)}
+.meta{color:var(--mut);margin-top:14px;font-size:15px}
+.lede{font-size:18px;margin-top:16px}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;border-block:1px solid var(--line);padding:8px max(5vw,16px);background:var(--bg)}
+nav.scroll a{flex:none;color:var(--ink);text-decoration:none;padding:10px 12px;font-weight:600;font-size:15px;border-radius:4px}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:var(--pan);outline:2px solid var(--red)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+/* diagrama */
+.arch{margin-top:28px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.col h4{margin:0 0 8px;font-size:14px;color:var(--mut);font-weight:600}
+.box{border:2px solid var(--ink);padding:10px 12px;margin-bottom:10px;background:var(--bg);position:relative}
+.box b{display:block;font-size:15.5px;line-height:1.2}
+.box span{display:block;font-size:13.5px;color:var(--mut);line-height:1.35;margin-top:3px}
+.box.rt{border-color:var(--red)}
+.box.rt b{color:var(--redt)}
+.box.st{background:var(--ink);color:var(--bg)}
+.box.st span{color:light-dark(#cfcfcf,#444)}
+.lanes{display:flex;gap:22px;flex-wrap:wrap;margin-top:6px;font-size:14px;color:var(--mut)}
+.lanes i{display:inline-block;width:26px;height:0;border-top:3px solid var(--red);vertical-align:middle;margin-right:6px}
+.lanes i.b{border-color:var(--ink)}
+.col:not(:last-child) .box::after{content:"";position:absolute;right:-12px;top:50%;width:10px;border-top:2px solid var(--line)}
+@media(max-width:820px){.arch{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.col:not(:last-child) .box::after{display:none}}
+/* cifras */
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0;border-top:3px solid var(--ink)}
+.fig{padding:16px 16px 16px 0;border-bottom:1px solid var(--line)}
+.fig strong{display:block;font-size:clamp(34px,4.4vw,50px);font-stretch:112%;font-weight:800;line-height:1}
+.fig span{color:var(--mut);font-size:15px}
+.bars{margin-top:26px;display:grid;gap:12px}
+.bar{display:grid;grid-template-columns:8.5em minmax(0,1fr) 6.5em;gap:12px;align-items:center}
+.bar .t{height:26px;background:var(--pan)}
+.bar .t div{height:100%;background:var(--ink)}
+.bar .t div.a{background:var(--red)}
+.bar em{font-style:normal;font-weight:700;text-align:right}
+.bar small{display:block;color:var(--mut);font-size:13px}
+.note{color:var(--mut);font-size:14px;margin-top:10px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:28px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:36px}
+.card{border-top:3px solid var(--ink);padding-top:12px}
+.card ul{margin:6px 0 0;padding-left:18px}
+.card li{margin-bottom:4px}
+.k{color:var(--redt);font-weight:700}
+.pan{background:var(--pan)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--mut);font-weight:600;border-bottom:2px solid var(--ink)}
+.scroll{overflow-x:auto}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13.5px}
+code{overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--pan);padding:12px;margin:0}
+.vert{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0;border-top:3px solid var(--ink)}
+.vert div{padding:16px 18px 18px 0;border-bottom:1px solid var(--line)}
+.vert .n{font-size:46px;font-weight:800;font-stretch:112%;color:var(--red);line-height:1}
+.steps{list-style:none;padding:0;margin:0;display:grid;gap:0}
+.steps li{display:grid;grid-template-columns:3.2em minmax(0,1fr) auto;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.steps .n{font-weight:800;font-stretch:112%;font-size:18px}
+.steps code{color:var(--mut)}
+.tag{font-size:13px;font-weight:700;padding:3px 8px;border:1.5px solid currentColor;white-space:nowrap}
+.tag.ok{color:var(--ink)}
+.tag.p{color:var(--redt)}
+.cost{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:end;max-width:520px}
+.stackbar{display:flex;flex-direction:column-reverse;height:280px;border-bottom:2px solid var(--ink)}
+.stackbar div{display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:14px;border-top:2px solid var(--bg)}
+.cost p{text-align:center;margin:8px 0 0;font-weight:700}
+.legend{display:grid;gap:6px;font-size:14.5px;margin-top:14px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;margin-right:8px;background:var(--c);vertical-align:-1px}
+.shots{display:grid;gap:36px}
+figure{margin:0;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;align-items:start}
+figure img{width:100%;height:auto;border:1px solid var(--line);display:block}
+figcaption h3{margin-bottom:8px}
+@media(max-width:820px){figure{grid-template-columns:minmax(0,1fr)}}
+footer{border-top:8px solid var(--ink);color:var(--mut);font-size:14px}
+footer ol{padding-left:20px;margin:8px 0 0}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.bar{grid-template-columns:6em minmax(0,1fr) 5.5em}.steps li{grid-template-columns:2.6em minmax(0,1fr)}.steps .tag{grid-column:2;justify-self:start}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band top">
+<div class="wrap">
+<h1>Lumina Retail: una sola plataforma de datos para RetailSmart Global</h1>
+<p class="lede">Arquitectura Big Data que une tres fuentes de ventas (thelook, Olist y UCI Online Retail), procesa eventos en tiempo real y por lotes, y sirve cuatro verticales de negocio. Diseño de referencia abierto, implementado y ejecutado en Google Cloud.</p>
+<p class="meta">Maestría en Ciencia de Datos e IA, Universidad Científica del Sur · Data Engineering · Docente: Anita Quevedo Solidoro · Integrantes: Christian Enrique Rojas Bonifaz y Fabian Andres Chavez Ecos · Proyecto GCP <code>project-5ba7d6e7-08dc-40f8-935</code></p>
+
+<div class="arch" aria-label="Diagrama de arquitectura de extremo a extremo">
+  <div class="col"><h4>Fuentes</h4>
+    <div class="box rt"><b>IoT</b><span>Estantería, GPS de repartidores, cámaras de frío</span></div>
+    <div class="box rt"><b>Apps</b><span>Clics de la App y la web, embudo de compra</span></div>
+    <div class="box"><b>ERP</b><span>Ventas, pedidos, inventario: thelook, Olist, UCI</span></div>
+  </div>
+  <div class="col"><h4>Ingesta</h4>
+    <div class="box rt"><b>Pub/Sub</b><span>Kafka en el diseño abierto · DLQ · retención 7 días</span></div>
+    <div class="box"><b>Cloud Storage</b><span>Zona raw en Parquet · versionado</span></div>
+  </div>
+  <div class="col"><h4>Procesamiento</h4>
+    <div class="box rt"><b>Dataflow (Beam)</b><span>Ventanas de 1 min y reglas de alerta</span></div>
+    <div class="box"><b>BigQuery SQL</b><span>bronze → silver → gold con procedimientos</span></div>
+    <div class="box"><b>BigQuery ML</b><span>ARIMA_PLUS, K-means, detección de anomalías</span></div>
+  </div>
+  <div class="col"><h4>Almacenamiento</h4>
+    <div class="box st"><b>Lakehouse</b><span>lumina_bronze · silver · gold · ml</span></div>
+    <div class="box st"><b>Capa caliente</b><span>lumina_bronze_rt · lumina_gold_rt</span></div>
+  </div>
+  <div class="col"><h4>Consumo</h4>
+    <div class="box"><b>API FastAPI</b><span>Cloud Run, contrato OpenAPI</span></div>
+    <div class="box"><b>Looker Studio</b><span>Superset en el diseño abierto</span></div>
+    <div class="box"><b>Gobierno</b><span>IAM por capa, seguridad por fila, calidad</span></div>
+  </div>
+</div>
+<div class="lanes"><span><i></i>Ruta de tiempo real</span><span><i class="b"></i>Ruta por lotes</span><span>Orquestación diaria 06:00 (Lima) · snapshots de 30 días</span></div>
+</div>
+</header>
+
+<nav class="scroll" aria-label="Secciones">
+<a href="#resultado">Resultado</a><a href="#fuentes">Fuentes</a><a href="#tecnologia">Tecnología</a><a href="#verticales">Verticales</a><a href="#criterios">Criterios</a><a href="#costos">Costos</a><a href="#evidencia">Evidencia</a><a href="#pasos">Paso a paso</a><a href="#referencias">Referencias</a>
+</nav>
+
+<section class="band" id="resultado">
+<div class="wrap">
+<h2>Tres fuentes, una tabla: 247.350 pedidos y USD 32 millones en el mismo modelo</h2>
+<div class="figs">
+  <div class="fig"><strong>3</strong><span>fuentes unificadas</span></div>
+  <div class="fig"><strong>831.439</strong><span>líneas de venta en silver</span></div>
+  <div class="fig"><strong>247.350</strong><span>pedidos</span></div>
+  <div class="fig"><strong>12 · 8</strong><span>unidades de negocio · regiones logísticas</span></div>
+</div>
+<div class="bars" id="bars"></div>
+<p class="note">Resultado de la consulta final de <code>sql/02_silver.sql</code> en BigQuery (captura en la sección Evidencia). Claves TL-, OL- y UC-; BRL y GBP convertidos a USD con el tipo de cambio anual. thelook es sintético y trae pedidos con fecha futura (hasta 2026-12-23); los KPIs deben filtrar <code>fecha_pedido ≤ CURRENT_DATE()</code>.</p>
+</div>
+</section>
+
+<section class="band pan" id="fuentes">
+<div class="wrap">
+<h2>IoT, ERP y Apps llegan por rutas distintas y convergen en silver</h2>
+<div class="grid3">
+  <div class="card"><h3>IoT</h3><p>Sensores de estantería, GPS de repartidores y telemetría de cámaras de frío. Eventos continuos en JSON.</p><p><span class="k">Ingesta streaming:</span> gateway MQTT hacia el tópico de eventos.</p></div>
+  <div class="card"><h3>ERP</h3><p>Inventario por centro y tienda, ventas, pedidos, clientes y productos de thelook, Olist y UCI. Transaccional, ciclo diario.</p><p><span class="k">Ingesta batch:</span> archivos o CDC hacia Parquet en la zona raw.</p></div>
+  <div class="card"><h3>Apps</h3><p>Clics de la App y la web: sesión, producto, carrito y compra. Alta cardinalidad, con picos en campañas.</p><p><span class="k">Ingesta streaming:</span> eventos directo al tópico.</p></div>
+</div>
+</div>
+</section>
+
+<section class="band" id="tecnologia">
+<div class="wrap">
+<h2>Cada servicio gestionado tiene un equivalente abierto y portable</h2>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Capa</th><th>Diseño abierto</th><th>Ejecutado en GCP</th><th>Por qué</th></tr></thead>
+<tbody id="tech"></tbody>
+</table>
+</div>
+<p class="note">El código Beam del pipeline corre igual en Flink; Parquet, Airflow y FastAPI ya son abiertos en la implementación.</p>
+</div>
+</section>
+
+<section class="band pan" id="verticales">
+<div class="wrap">
+<h2>Cuatro verticales de servicio sobre la misma plataforma</h2>
+<div class="vert" id="vert"></div>
+</div>
+</section>
+
+<section class="band" id="criterios">
+<div class="wrap">
+<h2>Escala en Cyber Monday, degrada con control si falla una tienda y expone todo por API</h2>
+<div class="grid3">
+  <div class="card"><h3>Escalabilidad</h3><ul><li>El tópico absorbe el pico ×10 y lo reparte; nada se pierde.</li><li>Dataflow autoescala workers por retraso de consumo (Kubernetes con KEDA en el diseño abierto).</li><li>La API no guarda estado y escala de 0 a 20 instancias.</li><li>En el pico se prioriza compra y stock; la analítica pesada espera.</li></ul></div>
+  <div class="card"><h3>Fiabilidad</h3><ul><li>Si cae el inventario de una tienda, el gateway guarda eventos en disco.</li><li>La plataforma usa el último stock conocido y marca su antigüedad.</li><li>Operaciones recibe alerta; las demás tiendas siguen normales.</li><li>Al volver, reenvío idempotente por id de evento y reconciliación con el ERP.</li></ul></div>
+  <div class="card"><h3>Interoperabilidad</h3><ul><li>API REST FastAPI con OpenAPI en <code>/docs</code>.</li><li>Pull: <code>/kpis/ventas</code>, <code>/stock/centros</code>, <code>/stock/tienda/{t}</code>, <code>/clientes/{k}</code>, <code>/plan-inventario</code>, <code>/tiempo-real/metricas</code>, <code>/tiempo-real/alertas</code>.</li><li>Push: las alertas se publican en <code>lumina-alertas</code>.</li><li>Seguridad: IAM mínimo, seguridad por fila y vista sin datos personales.</li></ul></div>
+</div>
+<h3 style="margin-top:36px">Plan de recuperación</h3>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Falla</th><th>Mecanismo en el taller</th><th>Equivalente abierto</th><th>RPO</th><th>RTO</th></tr></thead>
+<tbody id="rec"></tbody>
+</table>
+</div>
+<p class="note">RPO: pérdida máxima tolerada de datos. RTO: tiempo máximo para volver a operar. Son objetivos del plan, no mediciones.</p>
+</div>
+</section>
+
+<section class="band pan" id="costos">
+<div class="wrap grid2">
+<div>
+<h2>El costo por pedido baja cerca de 23 % en el escenario planteado</h2>
+<p>Costo por pedido = (flete + mermas por quiebre + operación manual + plataforma) ÷ pedidos.</p>
+<p><span class="k">Flete:</span> kpi_logistica y el GPS de repartidores ajustan rutas. <span class="k">Mermas:</span> el plan de inventario con feriados y el mantenimiento predictivo de cámaras evitan quiebres y pérdidas. <span class="k">Operación manual:</span> pipelines y tableros reemplazan reportes a mano. <span class="k">Plataforma:</span> sin licencias; se paga solo por uso.</p>
+<p>En el taller, Dataflow fue lo único que cobró mientras estuvo encendido (USD 0,2 a 0,6 por hora); BigQuery, Pub/Sub y Cloud Run entraron en la capa gratuita.</p>
+<p class="note">Escenario ilustrativo con índice 100 = costo actual; los supuestos deben calibrarse con los costos reales de RetailSmart.</p>
+</div>
+<div>
+<div class="cost" id="cost"></div>
+<div class="legend" id="legend"></div>
+</div>
+</div>
+</section>
+
+<section class="band" id="evidencia">
+<div class="wrap">
+<h2>Evidencia de la ejecución en BigQuery</h2>
+<div class="shots" id="shots"></div>
+<h3 style="margin-top:44px">Las 10 consultas de verificación</h3>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>#</th><th>Qué muestra</th><th>Consulta</th><th>Estado</th></tr></thead>
+<tbody id="ver"></tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section class="band pan" id="pasos">
+<div class="wrap">
+<h2>Paso a paso de la implementación</h2>
+<p>Todo corre desde Cloud Shell, en orden, con los scripts del repositorio del taller (carpetas <code>sql/</code>, <code>streaming/</code>, <code>api/</code>, <code>gobierno/</code> y <code>orquestacion/</code>).</p>
+<ol class="steps" id="steps"></ol>
+</div>
+</section>
+
+<footer class="band" id="referencias">
+<div class="wrap">
+<h3>Referencias</h3>
+<ol>
+<li>Taller de Arquitectura Big Data: RetailSmart Global (Excel del equipo: Arquitectura, Costos y recuperación, Paso a paso, Verificación, Imágenes de pruebas).</li>
+<li>Datos: thelook_ecommerce (dataset público de BigQuery), Olist Brazilian E-Commerce (Kaggle) y Online Retail (UCI Machine Learning Repository).</li>
+<li>Apache Kafka, Flink, Beam, Spark, Iceberg, Airflow y Superset (apache.org); Trino (trino.io); ClickHouse (clickhouse.com); FastAPI (fastapi.tiangolo.com); MinIO (min.io) y Ceph (ceph.io); Valkey (valkey.io); OpenMetadata y Great Expectations.</li>
+<li>Google Cloud: documentación de BigQuery, BigQuery ML, Pub/Sub, Dataflow y Cloud Run; calculadora de precios (cloud.google.com/products/calculator).</li>
+</ol>
+<p style="margin-top:16px">Universidad Científica del Sur · Maestría en Ciencia de Datos e IA · Data Engineering · Lima, diciembre de 2026</p>
+</div>
+</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const fuentes=[
+ {n:'UCI',c:'tienda mayorista',usd:17198210,p:23195,l:536494,r:'2010-12 a 2011-12'},
+ {n:'thelook',c:'ecommerce',usd:10853909,p:125489,l:182295,r:'2019-01 a 2026-12'},
+ {n:'Olist',c:'marketplace',usd:3964834,p:98666,l:112650,r:'2016-09 a 2018-09'}];
+const fmt=n=>n.toLocaleString('es-PE');
+const max=Math.max(...fuentes.map(f=>f.usd));
+$('bars').innerHTML=fuentes.map((f,i)=>`<div class="bar"><div><b>${f.n}</b><small>${f.c}</small></div><div class="t"><div class="${i?'':'a'}" style="width:${(f.usd/max*100).toFixed(1)}%"></div></div><em>USD ${(f.usd/1e6).toFixed(1).replace('.',',')} M<small>${fmt(f.p)} pedidos</small></em></div>`).join('');
+
+const tech=[['Streaming','Apache Kafka','Pub/Sub','Retención y reproducción de eventos'],['Tiempo real','Apache Flink / Beam','Dataflow (Beam)','El mismo código Beam migra sin reescribirse'],['Lotes','Apache Spark + dbt','BigQuery SQL','SQL declarativo y escala horizontal'],['Lago','MinIO o Ceph + Iceberg','Cloud Storage + Parquet','Formato abierto, sin dependencia de proveedor'],['Consulta y OLAP','Trino + ClickHouse','BigQuery','SQL estándar y baja latencia'],['ML','scikit-learn, Prophet','BigQuery ML','ARIMA con feriados y K-means'],['Orquestación','Apache Airflow','Consulta programada','DAGs versionados, reintentos y alertas'],['API','FastAPI + Docker','Cloud Run','OpenAPI automático, escala a demanda'],['BI','Apache Superset','Looker Studio','Tableros sin licencia por usuario'],['Gobierno y calidad','OpenMetadata, Great Expectations','IAM, políticas de fila, Dataplex','Linaje, catálogo y controles de calidad']];
+$('tech').innerHTML=tech.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('');
+
+const vert=[['Decisiones en tiempo real','Clics, stock en estante y GPS de repartidores','Ventanas de 1 minuto y reglas de alerta','metricas_minuto y alertas'],['Plan diario de inventario','Histórico de ventas e inventario con feriados','ARIMA_PLUS por unidad de negocio','plan_inventario_diario'],['Informes operativos (OLAP)','Gold: ventas, logística, embudo y cliente 360','SQL sobre el lakehouse y tablero BI','Tableros ejecutivo, logística y clientes'],['Mantenimiento predictivo','Telemetría de cámaras de frío','K-means y detección de anomalías','Cámaras con estado distinto de OK']];
+$('vert').innerHTML=vert.map((v,i)=>`<div><div class="n">${i+1}</div><h3>${v[0]}</h3><p><span class="k">Datos:</span> ${v[1]}<br><span class="k">Técnica:</span> ${v[2]}<br><span class="k">Salida:</span> ${v[3]}</p></div>`).join('');
+
+const rec=[['Cae el pipeline de streaming','Pub/Sub retiene 7 días; se relanza y se reposiciona','Kafka con reinicio de offsets','0','< 15 min'],['Mensajes corruptos','Dead-letter y tabla de errores','Tópico DLQ en Kafka','0','No aplica'],['Tabla borrada o dañada','Time travel de 7 días y snapshots diarios por 30 días','Snapshots de Iceberg','< 24 h','< 30 min'],['Archivo borrado del lago','Versionado del bucket','Versionado en MinIO o Ceph','0','Minutos'],['Cae una región','Datasets y bucket multirregión (US)','Replicación entre sitios','≈ 0','Automático'],['Cae el inventario de una tienda','Buffer local y último stock conocido','Mosquitto con buffer y Valkey','Minutos','Degradación controlada']];
+$('rec').innerHTML=rec.map(r=>`<tr>${r.map((c,i)=>`<td>${i?c.replace(/</g,'&lt;'):'<b>'+c+'</b>'}</td>`).join('')}</tr>`).join('');
+
+const comp=[['Flete y logística','#0f7f8a',45,40],['Quiebres y mermas','#3d6a8f',20,14],['Operación manual','#1c2b39',15,8],['Plataforma','#c7560f',20,15]];
+const col=(k,t)=>`<div><div class="stackbar" style="height:${280*comp.reduce((s,c)=>s+c[k],0)/100}px">${comp.map(c=>`<div style="background:${c[1]};height:${c[k]/comp.reduce((s,x)=>s+x[k],0)*100}%">${c[k]}</div>`).join('')}</div><p>${t}</p></div>`;
+$('cost').innerHTML=col(2,'Hoy (silos): 100')+col(3,'Con la plataforma: 77');
+$('cost').style.alignItems='end';
+$('legend').innerHTML=comp.map(c=>`<span style="--c:${c[1]}">${c[0]}: ${c[2]} → ${c[3]}</span>`).join('');
+
+const shots=[['ev2.jpg','La capa silver une las tres fuentes','Al final de sql/02_silver.sql: olist 112.650 líneas y 98.666 pedidos; thelook 182.295 y 125.489; UCI 536.494 y 23.195, con sus rangos de fechas.'],
+['ev3.jpg','Datasets creados en el proyecto','lumina_bronze, lumina_bronze_rt, lumina_gold, lumina_gold_rt, lumina_ml y lumina_silver en project-5ba7d6e7-08dc-40f8-935.'],
+['ev4.jpg','Consulta 1: las tres fuentes en un modelo','Cada fuente aporta un canal: thelook ecommerce (125.489 pedidos, USD 10,9 M), UCI mayorista (23.195, USD 17,2 M) y Olist marketplace (98.666, USD 4,0 M). El ticket de UCI, de unos USD 740, es alto porque vende al por mayor.'],
+['ev5.jpg','Consulta 2: unidad de negocio por fuente','En Accesorios, UCI aporta USD 1.987.317 frente a USD 433.390 de Olist y USD 308.955 de thelook: la vista rompe los silos por unidad de negocio.'],
+['ev6.jpg','Consulta 3: logística y costo de envío','Los días de entrega cambian por región: thelook en R1 Norteamérica tarda 3,7 días y Olist en R2 Brasil São Paulo, 11,5 días.'],
+['ev7.jpg','Consulta 4: segmentos de clientes (RFM)','En Olist hay 37.992 clientes En riesgo (monto promedio USD 44,7) y 947 Campeones (USD 92,5).'],
+['ev1.jpg','Construcción de silver desde Cloud Shell','Funciones de negocio (unidad de negocio, país, región, estado) creadas con bq query.']];
+$('shots').innerHTML=shots.map(s=>`<figure><img src="img/${s[0]}" alt="${s[1]}" loading="lazy"><figcaption><h3>${s[1]}</h3><p>${s[2]}</p></figcaption></figure>`).join('');
+
+const ver=[['Las 3 fuentes en un mismo modelo','lumina_silver.ventas',1],['Unidad de negocio por fuente','lumina_gold.ventas_diarias',1],['Logística y costo de envío','lumina_gold.kpi_logistica',1],['Segmentos de clientes','lumina_gold.cliente_360',1],['Plan de inventario a 7 días','lumina_gold.plan_inventario_diario',0],['Tiempo real por minuto','lumina_gold_rt.metricas_minuto',0],['Alertas por tipo y severidad','lumina_gold_rt.alertas',0],['Cámaras de frío con problemas','lumina_gold_rt.v_pdm_camaras',0],['Dead-letter funcionando','lumina_bronze_rt.eventos_error',0],['Controles de calidad','lumina_gold.calidad_resultados',0]];
+$('ver').innerHTML=ver.map((v,i)=>`<tr><td><b>${i+1}</b></td><td>${v[0]}</td><td><code>${v[1]}</code></td><td><span class="tag ${v[2]?'ok':'p'}">${v[2]?'Con captura':'Por capturar'}</span></td></tr>`).join('');
+
+const steps=[['0','Preparación: subir la carpeta a Cloud Shell y cargar 00_config.sh','00_config.sh',1],['1','Infraestructura: APIs, bucket, 6 datasets, tópicos y permisos','01_setup.sh',1],['2','Ingesta batch: UCI y Olist a Parquet en Cloud Storage','ingesta/descargar_y_subir.py',1],['2.1','Bronze: carga de Parquet y copia de thelook','ingesta/cargar_bronze.sh',1],['3','Silver: modelo unificado de las 3 fuentes','sql/02_silver.sql',1],['4','Gold: KPIs, logística, embudo, cliente 360','sql/03_gold.sql',1],['5','ML: ARIMA_PLUS (plan de inventario) y K-means de clientes','sql/04_ml.sql',1],['6','Streaming: tablas de tiempo real y job de Dataflow','streaming/lanzar_streaming.sh',1],['6.1','Simulador de clics, estantería, GPS y cámaras de frío','streaming/simulador_eventos.py',1],['6.2','Pico de Cyber Monday ×10 y autoescalado','simulador --pico',1],['6.3','Mantenimiento predictivo','sql/06_ml_pdm.sql',0],['6.4','Integración omnicanal con el lab anterior (opcional)','sql/08_integracion_cymbal.sql',0],['7','Gobierno: permisos por capa, seguridad por fila, calidad','gobierno/gobierno.sh',1],['8','API FastAPI en Cloud Run','api/desplegar_api.sh',0],['9','Tablero en Looker Studio','v_ventas_bi, kpi_logistica',0],['10','Orquestación diaria 06:00 (Lima)','orquestacion/programar_diario.sh',0],['11','Recuperación: snapshots de gold por 30 días','orquestacion/snapshots.sh',0],['12','Limpieza: drenar Dataflow','99_limpieza.sh',0]];
+$('steps').innerHTML=steps.map(s=>`<li><span class="n">${s[0]}</span><span>${s[1]}<br><code>${s[2]}</code></span><span class="tag ${s[3]?'ok':'p'}">${s[3]?'Hecho':'Pendiente'}</span></li>`).join('');
+}
+</script>
+</body>
+</html>
